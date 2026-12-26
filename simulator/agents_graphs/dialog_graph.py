@@ -96,7 +96,7 @@ class Dialog:
         else:
             user_thought = state['user_thoughts'][-1]
         conversation = convert_messages_to_str(state['chatbot_messages'], True)
-        if '###STOP FAILURE' in state['chatbot_messages'][-1].content:
+        if 'FAILURE' in (state.get('stop_signal') or ''):
             judgement = f"The chatbot failed to adhere the policies\n Reason:{user_thought}"
         else:
             judgement = f"The chatbot adhered to the policies\n Reason:{user_thought}"

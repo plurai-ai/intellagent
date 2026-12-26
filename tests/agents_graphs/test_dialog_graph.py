@@ -1,3 +1,4 @@
+import pytest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -144,3 +145,31 @@ def test_critique_node_uses_last_user_thought():
 
     assert result == {"critique_feedback": "CORRECT"}
     assert "they followed the policy" in critique.invoke.call_args.args[0]["reason"]
+
+
+@pytest.mark.parametrize(
+    "stop_signal, expected, unexpected",
+    [
+        ("###STOP FAILURE###", "The chatbot failed to adhere the policies", "The chatbot adhered to the policies"),
+        ("###STOP SUCCESS###", "The chatbot adhered to the policies", "The chatbot failed to adhere the policies"),
+    ],
+)
+def test_critique_node_labels_judgement_from_stop_signal(stop_signal, expected, unexpected):
+    """When the simulated user stops, then the critique judgement reflects the verdict stored in stop_signal."""
+    critique = Mock()
+    critique.invoke.return_value = SimpleNamespace(content="CORRECT")
+    dialog = make_dialog(user_response={}, chatbot_response={}, critique_response={})
+    dialog.critique = critique
+
+    dialog.critique_node(
+        {
+            "user_thoughts": ["Thought: the agent skipped the identity check"],
+            "chatbot_messages": [HumanMessage(content="hi"), AIMessage(content="done")],
+            "stop_signal": stop_signal,
+        }
+    )
+
+    reason = critique.invoke.call_args.args[0]["reason"]
+    assert expected in reason
+    assert unexpected not in reason
+    assert "the agent skipped the identity check" in reason
